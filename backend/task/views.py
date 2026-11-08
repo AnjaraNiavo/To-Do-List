@@ -24,6 +24,7 @@
 from rest_framework.authentication import BasicAuthentication
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.utils.dateparse import parse_date
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from django.shortcuts import render
@@ -33,7 +34,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Project, Tag, Task, TaskComment
+from .models import DailyTaskCompletion, Project, Tag, Task, TaskComment
 from .serializers import(
     ProjectSerializer,
     TagSerializer,
@@ -250,6 +251,69 @@ def task_detail (request, pk):
             status= status.HTTP_204_NO_CONTENT
 
         )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def daily_task_completions(request):
+    start = parse_date(request.query_params.get("start", ""))
+    end = parse_date(request.query_params.get("end", ""))
+    if start is None or end is None or end < start or (end - start).days > 31:
+        return Response(
+            {"error": "Fournissez une période valide de 1 à 32 jours."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    completions = DailyTaskCompletion.objects.filter(
+        task__owner=request.user,
+        task__repeat_daily=True,
+        task__is_deleted=False,
+        date__range=(start, end),
+    ).values("task_id", "date")
+    return Response({
+        "completions": [
+            {"task_id": str(item["task_id"]), "date": item["date"].isoformat()}
+            for item in completions
+        ]
+    })
+
+
+@api_view(["PUT"])
+@permission_classes([IsAuthenticated])
+def daily_task_completion(request, task_pk):
+    try:
+        task = Task.objects.get(
+            pk=task_pk,
+            owner=request.user,
+            repeat_daily=True,
+            is_deleted=False,
+        )
+    except Task.DoesNotExist:
+        return Response(
+            {"error": "Tâche quotidienne introuvable."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    completion_date = parse_date(request.data.get("date", ""))
+    completed = request.data.get("completed")
+    if completion_date is None or not isinstance(completed, bool):
+        return Response(
+            {"error": "Une date valide et un statut completed booléen sont requis."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if completed:
+        DailyTaskCompletion.objects.get_or_create(task=task, date=completion_date)
+    else:
+        DailyTaskCompletion.objects.filter(task=task, date=completion_date).delete()
+
+    return Response({
+        "task_id": str(task.id),
+        "date": completion_date.isoformat(),
+        "completed": completed,
+    })
+
+
 # Projects
 @api_view(["GET","POST"])
 @permission_classes([IsAuthenticated])

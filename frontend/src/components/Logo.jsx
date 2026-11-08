@@ -12,12 +12,9 @@ export default function Logo({ size = 'md', variant = 'dark' }) {
   return (
     <div className={`flex items-center ${s.wrap}`}>
       <span className={`font-extrabold tracking-tight ${textColor} ${s.text}`}>
-        Task
+        Task Flow
       </span>
-      <span className={`${s.heart} leading-none select-none`}>🩷</span>
-      <span className={`font-extrabold tracking-tight ${textColor} ${s.text}`}>
-        Flow
-      </span>
+      
     </div>
   )
 }

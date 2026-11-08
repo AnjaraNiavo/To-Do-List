@@ -176,10 +176,6 @@ STATIC_URL = '/static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-print(os.getenv("DB_NAME"))
-print(os.getenv("DB_USER"))
-print(os.getenv("DB_PASSWORD"))
-
 # Permet à DRF d'utiliser les sessions Django pour l'authentification
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -239,4 +235,3 @@ SOCIALACCOUNT_PROVIDERS = {
         'SCOPE': ['user', 'repo', 'read:org'],
     }
 }
-

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { MessageCircle, Check, Clock, Trash2, Play } from 'lucide-react'
+import { MessageCircle, Check, Clock, Pencil, Trash2, Play, X } from 'lucide-react'
 import api from '../api/axios'
 import { CATEGORIES } from '../data/data'
 
@@ -8,6 +8,11 @@ export default function TodayTasks({ search = '', onUpdate = () => {}, refreshKe
   const [loading, setLoading] = useState(true)
   const [runningTaskId, setRunningTaskId] = useState(null)
   const [timeLeft, setTimeLeft] = useState(0)
+  const [editingTask, setEditingTask] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDueDate, setEditDueDate] = useState('')
+  const [editError, setEditError] = useState('')
+  const [savingTask, setSavingTask] = useState(false)
 
   // Parsing duration (ex: "30 min", "1h", "45")
   const parseDuration = (duration) => {
@@ -102,6 +107,36 @@ export default function TodayTasks({ search = '', onUpdate = () => {}, refreshKe
     }
   }
 
+  const startEditingTask = (task) => {
+    setEditingTask(task)
+    setEditTitle(task.title)
+    setEditDueDate(task.due_date ? task.due_date.slice(0, 10) : '')
+    setEditError('')
+  }
+
+  const saveTask = async (event) => {
+    event.preventDefault()
+    if (!editingTask) return
+
+    setSavingTask(true)
+    setEditError('')
+    try {
+      const updates = { title: editTitle.trim() }
+      if (!editingTask.repeat_daily) updates.due_date = editDueDate || null
+      const response = await api.patch(`/tasks/${editingTask.id}/`, updates)
+      setTasks((current) => current.map((task) =>
+        task.id === editingTask.id ? { ...task, ...response.data } : task
+      ))
+      setEditingTask(null)
+      onUpdate()
+    } catch (err) {
+      console.error('Erreur lors de la modification de la tâche :', err)
+      setEditError('La tâche n’a pas pu être modifiée. Vérifiez les informations et réessayez.')
+    } finally {
+      setSavingTask(false)
+    }
+  }
+
   const filteredTasks = tasks.filter(t => 
     t.title.toLowerCase().includes(search.toLowerCase())
   )
@@ -111,7 +146,7 @@ export default function TodayTasks({ search = '', onUpdate = () => {}, refreshKe
   return (
     <div className="card fade-in">
       <div className="flex items-center justify-between mb-5">
-        <h2 className="text-base font-bold text-white">Tâches du jour</h2>
+        <h2 className="text-base font-bold text-white">Toutes les tâches</h2>
         <span className="text-xs text-white/40 font-medium">
           {filteredTasks.filter(t => t.status !== 'done').length} missions en cours
         </span>
@@ -201,9 +236,20 @@ export default function TodayTasks({ search = '', onUpdate = () => {}, refreshKe
                 {categoryData.label.toUpperCase()}
               </span>
 
-              {/* Bouton Delete */}
               <button
+                type="button"
+                onClick={() => startEditingTask(task)}
+                aria-label={`Modifier ${task.title}`}
+                title="Modifier la tâche"
+                className="p-1.5 text-white/20 hover:text-violet-300 hover:bg-violet-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+              >
+                <Pencil size={14} />
+              </button>
+              <button
+                type="button"
                 onClick={() => deleteTask(task.id)}
+                aria-label={`Supprimer ${task.title}`}
+                title="Supprimer la tâche"
                 className="p-1.5 text-white/20 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
               >
                 <Trash2 size={14} />
@@ -212,6 +258,74 @@ export default function TodayTasks({ search = '', onUpdate = () => {}, refreshKe
           )
         })}
       </div>
+      {editingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-dark bg-surface-dark p-6 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">Modifier la tâche</h2>
+              <button
+                type="button"
+                onClick={() => setEditingTask(null)}
+                aria-label="Fermer"
+                className="rounded-full p-2 text-white/40 transition-colors hover:bg-white/5 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={saveTask} className="space-y-4">
+              {editError && (
+                <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300">
+                  {editError}
+                </p>
+              )}
+              <div>
+                <label htmlFor="all-task-title" className="mb-2 block text-xs font-bold uppercase tracking-widest text-white/40">
+                  Titre de la tâche
+                </label>
+                <input
+                  id="all-task-title"
+                  autoFocus
+                  required
+                  maxLength={255}
+                  value={editTitle}
+                  onChange={(event) => setEditTitle(event.target.value)}
+                  className="auth-input"
+                />
+              </div>
+              {!editingTask.repeat_daily && (
+                <div>
+                  <label htmlFor="all-task-date" className="mb-2 block text-xs font-bold uppercase tracking-widest text-white/40">
+                    Échéance
+                  </label>
+                  <input
+                    id="all-task-date"
+                    type="date"
+                    value={editDueDate}
+                    onChange={(event) => setEditDueDate(event.target.value)}
+                    className="auth-input"
+                  />
+                </div>
+              )}
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTask(null)}
+                  className="btn-secondary flex-1 justify-center py-3"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingTask || !editTitle.trim()}
+                  className="btn-primary flex-1 justify-center py-3 disabled:opacity-50"
+                >
+                  {savingTask ? 'Enregistrement…' : 'Enregistrer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

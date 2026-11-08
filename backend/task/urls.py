@@ -10,6 +10,8 @@ urlpatterns = [
     path("auth/me/",       views.get_me,      name="auth-me"),
 
     # -- Tâches
+    path("tasks/daily-completions/", views.daily_task_completions, name="daily-task-completions"),
+    path("tasks/<uuid:task_pk>/daily-completion/", views.daily_task_completion, name="daily-task-completion"),
     path("tasks/",           views.task_list,   name="task-list"),
     path("tasks/<uuid:pk>/", views.task_detail, name="task-detail"),
 

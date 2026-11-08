@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, CheckSquare, Calendar, MessageCircle,
+  LayoutDashboard, CheckSquare, Table, MessageCircle,
   Settings, Plus, LogOut, Star, ShieldCheck,
 } from 'lucide-react'
 import Logo from './Logo.jsx'
@@ -10,7 +10,7 @@ import api from '../api/axios'
 const NAV = [
   { icon: LayoutDashboard, label: 'Dashboard',  to: '/dashboard' },
   { icon: CheckSquare,      label: 'Toutes les tâches',   to: '/tasks' },
-  { icon: Calendar,         label: 'Calendrier',   to: '/calendar' },
+  { icon: Table,            label: 'Planning',     to: '/calendar' },
   { icon: MessageCircle,    label: 'Messages',    to: '/messages' },
 ]
 
@@ -61,26 +61,27 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="w-60 min-h-screen bg-surface-dark flex flex-col py-6 px-4 border-r border-dark flex-shrink-0">
-      <div className="px-2 mb-8">
+    <aside className="flex min-h-screen w-14 flex-shrink-0 flex-col border-r border-dark bg-surface-dark px-1 py-4 md:w-60 md:px-4 md:py-6">
+      <div className="mb-8 hidden px-2 md:block">
         <Logo size="md" variant="light" />
       </div>
 
-      <nav className="flex flex-col gap-1">
+      <nav className="flex flex-col items-center gap-1 md:items-stretch">
         {NAV.map(({ icon: Icon, label, to }) => {
           const active = pathname === to
           return (
             <Link
               key={to}
               to={to}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 group
+              title={label}
+              className={`flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 group md:justify-start
                 ${active
                   ? 'bg-violet-600 text-white shadow-md shadow-violet-900/40'
                   : 'text-white/50 hover:bg-white/5 hover:text-violet-400'
                 }`}
             >
               <Icon size={18} strokeWidth={active ? 2.5 : 1.8} />
-              {label}
+              <span className="hidden md:inline">{label}</span>
             </Link>
           )
         })}
@@ -90,9 +91,9 @@ export default function Sidebar() {
 
 
       {/* Footer utilisateur */}
-      <div className="mt-auto pt-6 border-t border-dark px-2 relative">
+      <div className="relative mt-auto border-t border-dark px-0 pt-4 md:px-2 md:pt-6">
         {showProfileMenu && (
-          <div className="absolute bottom-full left-0 mb-2 w-full bg-[#1a1a1e] rounded-2xl shadow-xl border border-dark p-2 animate-in fade-in slide-in-from-bottom-2 duration-200 z-30">
+          <div className="absolute bottom-full left-0 z-30 mb-2 w-52 rounded-2xl border border-dark bg-[#1a1a1e] p-2 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200 md:w-full">
             <Link 
               to="/settings"
               onClick={() => setShowProfileMenu(false)}
@@ -117,13 +118,14 @@ export default function Sidebar() {
 
         <button 
           onClick={() => setShowProfileMenu(!showProfileMenu)}
-          className={`flex items-center gap-3 w-full p-2 rounded-2xl transition-all duration-200 
+          aria-label="Ouvrir le menu du profil"
+          className={`flex w-full items-center justify-center gap-3 rounded-2xl p-1 transition-all duration-200 md:justify-start md:p-2
             ${showProfileMenu ? 'bg-white/5' : 'hover:bg-white/5'}`}
         >
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center text-white font-bold text-sm uppercase flex-shrink-0 shadow-sm">
+          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-pink-500 text-sm font-bold uppercase text-white shadow-sm md:h-9 md:w-9">
             {user.username[0]}
           </div>
-          <div className="min-w-0 flex-1 text-left">
+          <div className="hidden min-w-0 flex-1 text-left md:block">
             <p className="text-sm font-semibold text-white truncate">{user.username}</p>
           </div>
         </button>

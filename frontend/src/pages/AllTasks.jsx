@@ -3,7 +3,7 @@ import TodayTasks from '../components/TodayTasks.jsx'
 
 export default function AllTasks() {
   return (
-    <AppLayout title="Toutes les tâches">
+    <AppLayout title="Toutes les tâches" showCreateTask={false}>
       <div className="max-w-7xl mx-auto reveal">
         <TodayTasks />
       </div>

@@ -124,6 +124,7 @@ class Task (models.Model):
 
     # Planification
     due_date = models.DateTimeField(null = True, blank = True)
+    repeat_daily = models.BooleanField(default=False)
     estimated_time = models.CharField(max_length=100, blank=True, default="")
 
     #Sert à mémoriser l'ordre choisi par l'utilisateur 
@@ -153,16 +154,6 @@ class Task (models.Model):
 
         ]
 
-        constraints = [
-            # Règle de validation au niveau de données
-            # La data limite doit toijours être la data de création
-
-            models.CheckConstraint(
-                check = models.Q(due_date__isnull = True) | models.Q(due_date__gt=models.F("created_at")),
-                name = "chk_due_date_after_created",
-            ),
-        ]
-
     def __str__(self):
         return self.title
 
@@ -176,6 +167,23 @@ class Task (models.Model):
         self.status = TaskStatus.DONE
         self.completed_at = timezone.now()
         self.save(update_fields = ["status","completed_at","updated_at"])
+
+
+class DailyTaskCompletion(models.Model):
+    task = models.ForeignKey(
+        Task, on_delete=models.CASCADE, related_name="daily_completions"
+    )
+    date = models.DateField()
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "daily_task_completions"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["task", "date"],
+                name="uniq_daily_completion_task_date",
+            ),
+        ]
 
 
 # Task_comments : permet de laisser des commentaires sur une taches

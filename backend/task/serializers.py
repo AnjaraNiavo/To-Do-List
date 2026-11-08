@@ -92,7 +92,7 @@ class TaskSerializer(serializers.ModelSerializer):
             # Classification
             "priority", "category", "status", "estimated_time",
             # Planification
-            "due_date", "position",
+            "due_date", "repeat_daily", "position",
             # Horodatage
             "created_at", "updated_at", "completed_at",
             # Suppression douce
@@ -183,7 +183,7 @@ class TaskListSerializer (serializers.ModelSerializer):
         model = Task
         fields = [
             "id", "title", "priority", "category", "status", "estimated_time",
-            "due_date", "position", "project_name", "tags",
+            "due_date", "repeat_daily", "position", "project_name", "tags",
             "comment_count", "created_at", "completed_at",
         ]
     
